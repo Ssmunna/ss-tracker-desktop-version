@@ -20,7 +20,7 @@ import { formatDateTime } from '@/lib/date';
 
 import { priorityOptions, statusOptions } from './constants';
 import { PriorityBadge, StatusBadge } from './shared';
-import { useUrlParams } from './useUrlParams';
+import { useUrlParams } from '@/hooks/useUrlParams';
 
 export function TicketingTicketsPage() {
     const navigate = useNavigate();

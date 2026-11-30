@@ -239,6 +239,8 @@ export function Thread({
         other_participant_name: other?.user?.name ?? null,
     });
     const mine = data.participants.find((item) => item.user_id === self.id);
+    const manageableBots = data.manageable_bot_user_ids ?? [];
+    const canPost = !data.conversation.only_admins_post || data.is_admin;
     const pins = data.pins;
 
     return (
@@ -421,6 +423,9 @@ export function Thread({
                                             data.conversation.type !==
                                                 'direct' && !sameSender
                                         }
+                                        canManage={manageableBots.includes(
+                                            message.sender.id,
+                                        )}
                                         actions={actions}
                                     />
                                 </Fragment>
@@ -430,7 +435,11 @@ export function Thread({
                 )}
             </div>
 
-            {mine && !mine.left_at ? (
+            {mine && !mine.left_at && !canPost ? (
+                <p className="border-t border-slate-100 p-4 text-center text-sm text-slate-500">
+                    Only admins can send messages in this group.
+                </p>
+            ) : mine && !mine.left_at ? (
                 <Composer
                     conversationId={conversationId}
                     members={data.participants}

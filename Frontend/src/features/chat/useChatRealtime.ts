@@ -182,6 +182,7 @@ export function useConversationChannel(
                     conversation: {
                         name: string | null;
                         avatar_path?: string | null;
+                        only_admins_post?: boolean;
                     };
                 }) => {
                     update((draft) =>

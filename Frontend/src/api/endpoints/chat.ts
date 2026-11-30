@@ -1,6 +1,8 @@
 import { baseApi, type ApiMeta } from '../baseApi';
 import type {
     AppNotification,
+    ChatBot,
+    ChatBotCredentials,
     ChatFolder,
     ChatMessage,
     ConversationDetail,
@@ -227,6 +229,37 @@ export const chatApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ['Conversation'],
         }),
+        /** Group admins only. The open conversation is patched by the realtime event, so nothing is refetched. */
+        setOnlyAdminsPost: build.mutation<
+            unknown,
+            { id: number; only_admins_post: boolean }
+        >({
+            query: ({ id, only_admins_post }) => ({
+                url: `/chat/conversations/${id}/posting`,
+                method: 'PATCH',
+                body: { only_admins_post },
+            }),
+            onQueryStarted: async (
+                { id, only_admins_post },
+                { dispatch, queryFulfilled },
+            ) => {
+                try {
+                    await queryFulfilled;
+                    dispatch(
+                        chatApi.util.updateQueryData(
+                            'getConversation',
+                            id,
+                            (draft) => {
+                                draft.conversation.only_admins_post =
+                                    only_admins_post;
+                            },
+                        ),
+                    );
+                } catch {
+                    // The caller shows the error.
+                }
+            },
+        }),
         /** Any member may do this. Multipart cannot ride a PATCH in PHP, so it is spoofed on a POST. */
         changeConversationAvatar: build.mutation<
             unknown,
@@ -270,6 +303,38 @@ export const chatApi = baseApi.injectEndpoints({
                 method: 'DELETE',
             }),
             invalidatesTags: ['Conversation'],
+        }),
+        getChatBots: build.query<{ chat_id: number; bots: ChatBot[] }, number>({
+            query: (id) => `/chat/conversations/${id}/bots`,
+            providesTags: ['ChatBot'],
+        }),
+        createChatBot: build.mutation<
+            ChatBotCredentials,
+            { id: number; name: string }
+        >({
+            query: ({ id, name }) => ({
+                url: `/chat/conversations/${id}/bots`,
+                method: 'POST',
+                body: { name },
+            }),
+            invalidatesTags: ['ChatBot', 'Conversation'],
+        }),
+        regenerateChatBotToken: build.mutation<
+            ChatBotCredentials,
+            { id: number; bot_id: number }
+        >({
+            query: ({ id, bot_id }) => ({
+                url: `/chat/conversations/${id}/bots/${bot_id}/token`,
+                method: 'POST',
+            }),
+            invalidatesTags: ['ChatBot'],
+        }),
+        deleteChatBot: build.mutation<Ok, { id: number; bot_id: number }>({
+            query: ({ id, bot_id }) => ({
+                url: `/chat/conversations/${id}/bots/${bot_id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['ChatBot', 'Conversation'],
         }),
         pinMessage: build.mutation<
             { pin: Pin },
@@ -403,9 +468,14 @@ export const {
     useCreateConversationMutation,
     useChangeConversationAvatarMutation,
     useRenameConversationMutation,
+    useSetOnlyAdminsPostMutation,
     useLeaveConversationMutation,
     useAddParticipantMutation,
     useRemoveParticipantMutation,
+    useGetChatBotsQuery,
+    useCreateChatBotMutation,
+    useRegenerateChatBotTokenMutation,
+    useDeleteChatBotMutation,
     usePinMessageMutation,
     useUnpinMessageMutation,
     usePresignAttachmentMutation,

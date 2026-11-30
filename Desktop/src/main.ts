@@ -64,6 +64,8 @@ const csp = [
     // The API, Reverb and storage hosts are chosen at build time, so any https/wss host is allowed.
     "connect-src 'self' https: wss:",
     "worker-src 'self'",
+    // CRM resources: YouTube videos, Google documents and previews of files fetched with the token (blob:).
+    "frame-src 'self' blob: https://www.youtube-nocookie.com https://docs.google.com https://drive.google.com",
     "object-src 'none'",
     "base-uri 'self'",
 ].join('; ');

@@ -49,7 +49,7 @@ import { formatDate } from '@/lib/date';
 
 import { clientStatusOptions } from './constants';
 import { ClientStatusBadge, SecretDialog } from './shared';
-import { useUrlParams } from './useUrlParams';
+import { useUrlParams } from '@/hooks/useUrlParams';
 
 export function TicketingClientsPage() {
     const { can } = usePermissions();

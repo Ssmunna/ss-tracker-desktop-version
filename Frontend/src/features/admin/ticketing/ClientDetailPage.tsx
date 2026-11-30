@@ -46,7 +46,7 @@ import {
     KeyStatusBadge,
     SecretDialog,
 } from './shared';
-import { useUrlParams } from './useUrlParams';
+import { useUrlParams } from '@/hooks/useUrlParams';
 
 export function TicketingClientDetailPage() {
     const id = Number(useParams().clientId);

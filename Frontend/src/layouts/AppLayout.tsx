@@ -1,11 +1,19 @@
-import { Bell } from 'lucide-react';
+import { ArrowLeft, Bell, Headset } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
-import { Link, Outlet, useMatches, useNavigate } from 'react-router';
+import {
+    Link,
+    Outlet,
+    useLocation,
+    useMatches,
+    useNavigate,
+} from 'react-router';
 
+import { useGetCrmFollowupBadgeQuery } from '@/api/endpoints/crm';
 import { useAppDispatch, useAppSelector } from '@/app/hooks';
 import { Breadcrumbs, type Crumb } from '@/components/ui/breadcrumb-trail';
 import { logout, selectMe } from '@/features/auth/authSlice';
 import { EchoProvider } from '@/features/chat/EchoContext';
+import { CrmReminderHost } from '@/features/crm/ReminderHost';
 import { DesktopBridge } from '@/features/desktop/DesktopBridge';
 import { PrayerButton } from '@/features/prayer/PrayerButton';
 import { Mascot } from '@/features/mascot/Mascot';
@@ -13,6 +21,7 @@ import { MascotBridge } from '@/features/mascot/MascotBridge';
 import { ConfirmPasswordHost } from '@/features/auth/ConfirmPasswordModal';
 import { usePermissions } from '@/hooks/usePermissions';
 import { assetUrl } from '@/lib/assetUrl';
+import { buildCrmNav, isCrmPath } from '@/lib/crmNav';
 import { buildNav } from '@/lib/nav';
 import { Forbidden } from '@/pages/StatusPages';
 
@@ -71,7 +80,20 @@ export function AppLayout() {
     const me = useAppSelector(selectMe)!;
     const dispatch = useAppDispatch();
     const navigate = useNavigate();
-    const groups = useMemo(() => buildNav(me), [me]);
+    const { pathname } = useLocation();
+    const { can } = usePermissions();
+    const inCrm = isCrmPath(pathname);
+    const { data: badge } = useGetCrmFollowupBadgeQuery(undefined, {
+        skip: !inCrm || !can('crm.access'),
+        pollingInterval: 60_000,
+    });
+    const groups = useMemo(
+        () =>
+            inCrm
+                ? buildCrmNav(me.user.permissions, badge?.total ?? 0)
+                : buildNav(me),
+        [me, inCrm, badge?.total],
+    );
     const unread = me.unread_notifications_count;
     const favicon = assetUrl(me.app_settings.favicon_url);
 
@@ -94,11 +116,14 @@ export function AppLayout() {
         <EchoProvider me={me}>
             <NavGroupProvider>
                 <DesktopBridge me={me} />
+                {can('crm.access') ? (
+                    <CrmReminderHost userId={me.user.id} />
+                ) : null}
                 <MascotBridge me={me} />
                 <AppShell
                     brand={me.app_settings.website_name}
                     logoUrl={assetUrl(me.app_settings.logo_url)}
-                    homeTo="/"
+                    homeTo={inCrm ? '/crm' : '/'}
                     groups={groups}
                     user={{
                         name: me.user.name,
@@ -116,6 +141,25 @@ export function AppLayout() {
                     }}
                     actions={
                         <>
+                            {inCrm ? (
+                                <Link
+                                    to="/"
+                                    className="flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none"
+                                >
+                                    <ArrowLeft className="size-4" />
+                                    <span className="hidden sm:inline">
+                                        Back to app
+                                    </span>
+                                </Link>
+                            ) : can('crm.access') ? (
+                                <Link
+                                    to="/crm"
+                                    className="flex h-10 items-center gap-1.5 rounded-xl bg-brand-100 px-3 text-sm font-bold text-brand-600 transition-colors hover:bg-brand-200 focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:outline-none"
+                                >
+                                    <Headset className="size-4" />
+                                    CRM
+                                </Link>
+                            ) : null}
                             {me.home !== 'client' ? <PrayerButton /> : null}
                             <Mascot />
                             <Link

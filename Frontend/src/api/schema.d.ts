@@ -3274,6 +3274,103 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bot/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.bot.me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bot/sendFile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Any file up to 20 MB (an image shows as a picture), sent as multipart so a script needs no upload steps */
+        post: operations["v1.bot.send-file"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/bot/sendMessage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.bot.send-message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/conversations/{conversation}/bots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["v1.chat.bots.index"];
+        put?: never;
+        post: operations["v1.chat.bots.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/conversations/{conversation}/bots/{bot}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["v1.chat.bots.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/chat/conversations/{conversation}/bots/{bot}/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["v1.chat.bots.regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4943,6 +5040,7 @@ export interface operations {
                                     id: number;
                                     name: string;
                                     is_client: boolean;
+                                    is_bot: boolean;
                                 };
                                 attachments: {
                                     id: number;
@@ -5005,6 +5103,7 @@ export interface operations {
                                 /** Format: date-time */
                                 marked_unread_at: string | null;
                                 cleared_before_message_id: number | null;
+                                is_bot: boolean;
                                 /** @enum {string} */
                                 label: "client" | "ceo_squad" | "team";
                                 user: {
@@ -5012,6 +5111,7 @@ export interface operations {
                                 };
                             }[];
                             is_admin: boolean;
+                            can_manage_bots: boolean;
                             pins: string;
                         };
                     };
@@ -8930,6 +9030,7 @@ export interface operations {
                                     id: number;
                                     name: string;
                                     is_client: boolean;
+                                    is_bot: boolean;
                                 };
                                 attachments: {
                                     id: number;
@@ -9011,6 +9112,7 @@ export interface operations {
                                     id: number;
                                     name: string;
                                     is_client: boolean;
+                                    is_bot: boolean;
                                 };
                                 attachments: {
                                     id: number;
@@ -9091,6 +9193,7 @@ export interface operations {
                                     id: number;
                                     name: string;
                                     is_client: boolean;
+                                    is_bot: boolean;
                                 };
                                 attachments: {
                                     id: number;
@@ -9235,6 +9338,7 @@ export interface operations {
                                     id: number;
                                     name: string;
                                     is_client: boolean;
+                                    is_bot: boolean;
                                 };
                                 attachments: {
                                     id: number;
@@ -14655,6 +14759,343 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.bot.me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            bot: {
+                                id: string;
+                                name: string;
+                                chat_id: string;
+                            };
+                        };
+                    };
+                };
+            };
+        };
+    };
+    "v1.bot.send-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    chat_id: number;
+                    /**
+                     * Format: binary
+                     * @description Maximum file size: 20480 kilobytes.
+                     */
+                    file: string;
+                    caption?: string | null;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: {
+                                id: number;
+                                conversation_id: number;
+                                body: string | null;
+                                type: string;
+                                created_at: string | null;
+                                edited_at: string | null;
+                                sender: {
+                                    id: number;
+                                    name: string;
+                                    is_client: boolean;
+                                    is_bot: boolean;
+                                };
+                                attachments: {
+                                    id: number;
+                                    original_name: string;
+                                    mime_type: string;
+                                    size: number;
+                                    download_route: string | null;
+                                }[];
+                                mentions: {
+                                    user_id: number | null;
+                                    name: string;
+                                }[];
+                                reply_to: {
+                                    id: number;
+                                    deleted: boolean;
+                                    sender_name: string;
+                                    body: string | null;
+                                    has_attachment: boolean;
+                                } | {
+                                    id: number;
+                                    deleted: boolean;
+                                    sender_name: null;
+                                    body: null;
+                                    has_attachment: boolean;
+                                } | null;
+                                reactions: {
+                                    emoji: string;
+                                    count: number;
+                                    user_ids: number[];
+                                    users: {
+                                        id: number;
+                                        name: string;
+                                    }[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.bot.send-message": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    chat_id: number;
+                    text: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            message: {
+                                id: number;
+                                conversation_id: number;
+                                body: string | null;
+                                type: string;
+                                created_at: string | null;
+                                edited_at: string | null;
+                                sender: {
+                                    id: number;
+                                    name: string;
+                                    is_client: boolean;
+                                    is_bot: boolean;
+                                };
+                                attachments: {
+                                    id: number;
+                                    original_name: string;
+                                    mime_type: string;
+                                    size: number;
+                                    download_route: string | null;
+                                }[];
+                                mentions: {
+                                    user_id: number | null;
+                                    name: string;
+                                }[];
+                                reply_to: {
+                                    id: number;
+                                    deleted: boolean;
+                                    sender_name: string;
+                                    body: string | null;
+                                    has_attachment: boolean;
+                                } | {
+                                    id: number;
+                                    deleted: boolean;
+                                    sender_name: null;
+                                    body: null;
+                                    has_attachment: boolean;
+                                } | null;
+                                reactions: {
+                                    emoji: string;
+                                    count: number;
+                                    user_ids: number[];
+                                    users: {
+                                        id: number;
+                                        name: string;
+                                    }[];
+                                }[];
+                            };
+                        };
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.chat.bots.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            chat_id: string;
+                            bots: {
+                                id: string;
+                                name: string;
+                                user_id: string;
+                                last_used_at: string | null;
+                                created_at: string | null;
+                            }[];
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.chat.bots.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            chat_id: string;
+                            bot: {
+                                id: string;
+                                name: string;
+                                user_id: string;
+                                last_used_at: string | null;
+                                created_at: string | null;
+                            };
+                            token: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.chat.bots.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+                /** @description The bot ID */
+                bot: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            /** @constant */
+                            status: "ok";
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+        };
+    };
+    "v1.chat.bots.regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The conversation ID */
+                conversation: number;
+                /** @description The bot ID */
+                bot: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            chat_id: string;
+                            bot: {
+                                id: string;
+                                name: string;
+                                user_id: string;
+                                last_used_at: string | null;
+                                created_at: string | null;
+                            };
+                            token: string;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
         };
     };

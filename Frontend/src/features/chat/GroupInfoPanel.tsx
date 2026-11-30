@@ -12,6 +12,7 @@ import {
     useLeaveConversationMutation,
     useRemoveParticipantMutation,
     useRenameConversationMutation,
+    useSetOnlyAdminsPostMutation,
 } from '@/api/endpoints/chat';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -20,8 +21,11 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import { useRun } from '@/hooks/useRun';
 import { assetUrl } from '@/lib/assetUrl';
+
+import { BotsSection } from './BotsSection';
 
 const LABELS = {
     client: 'Client',
@@ -51,6 +55,7 @@ export function GroupInfoPanel({
     const [changeAvatar, { isLoading: uploading }] =
         useChangeConversationAvatarMutation();
     const picker = useRef<HTMLInputElement>(null);
+    const [setOnlyAdminsPost] = useSetOnlyAdminsPostMutation();
     const [add] = useAddParticipantMutation();
     const [removeMember] = useRemoveParticipantMutation();
     const [leave, { isLoading: leaving }] = useLeaveConversationMutation();
@@ -169,11 +174,16 @@ export function GroupInfoPanel({
                                         {member.user?.developer_code ?? ''}
                                     </p>
                                 </div>
+                                {member.is_bot ? (
+                                    <Badge tone="brand">Bot</Badge>
+                                ) : null}
                                 {member.role === 'admin' ? (
                                     <Badge tone="info">Admin</Badge>
                                 ) : null}
                                 {label ? <Badge>{label}</Badge> : null}
-                                {managed && member.user_id !== selfId ? (
+                                {managed &&
+                                member.user_id !== selfId &&
+                                !member.is_bot ? (
                                     <Button
                                         variant="ghost"
                                         size="icon"
@@ -231,6 +241,33 @@ export function GroupInfoPanel({
                         <UserPlus className="size-4" /> Add
                     </Button>
                 </div>
+            ) : null}
+
+            {managed && isAdmin ? (
+                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl bg-slate-50 px-4 text-sm font-bold text-slate-900">
+                    <span>
+                        Only admins can send messages
+                        <span className="block text-xs font-medium text-slate-500">
+                            Members can still read and react. Bots can post.
+                        </span>
+                    </span>
+                    <Switch
+                        checked={Boolean(conversation.only_admins_post)}
+                        onCheckedChange={(checked) =>
+                            void run(
+                                setOnlyAdminsPost({
+                                    id: conversation.id,
+                                    only_admins_post: checked,
+                                }),
+                            )
+                        }
+                        aria-label="Only admins can send messages"
+                    />
+                </label>
+            ) : null}
+
+            {detail.can_manage_bots ? (
+                <BotsSection conversationId={conversation.id} />
             ) : null}
 
             {!locked || conversation.type === 'direct' ? (

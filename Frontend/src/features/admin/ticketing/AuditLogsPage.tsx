@@ -7,7 +7,7 @@ import { PageHeader } from '@/features/admin/org/shared';
 
 import { AuditTable } from './AuditTable';
 import { AUDIT_ACTIONS } from './constants';
-import { useUrlParams } from './useUrlParams';
+import { useUrlParams } from '@/hooks/useUrlParams';
 
 export function TicketingAuditLogsPage() {
     const { params, set, reset } = useUrlParams();

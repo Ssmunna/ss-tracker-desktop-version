@@ -79,9 +79,17 @@ export function reactionsUpdated(
 
 export function conversationUpdated(
     draft: ConversationDetail,
-    payload: { name: string | null; avatar_path?: string | null },
+    payload: {
+        name: string | null;
+        avatar_path?: string | null;
+        only_admins_post?: boolean;
+    },
 ) {
     draft.conversation.name = payload.name;
+
+    if (payload.only_admins_post !== undefined) {
+        draft.conversation.only_admins_post = payload.only_admins_post;
+    }
 
     if (payload.avatar_path !== undefined) {
         draft.conversation.avatar_path = payload.avatar_path;

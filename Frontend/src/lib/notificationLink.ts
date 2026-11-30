@@ -37,6 +37,12 @@ export function notificationPath(
         // The prayer popup lives in the header of every page and opens itself on this flag.
         case 'prayer':
             return `${root}?prayer=1`;
+        case 'lead':
+            return `/crm/leads/${target.id}`;
+        case 'crm_resource':
+            return `/crm/rms/${target.id}`;
+        case 'crm_followups':
+            return '/crm/followups';
         default:
             return root;
     }

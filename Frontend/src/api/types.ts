@@ -79,6 +79,8 @@ export interface MeData {
     };
     app_version: string;
     home: Home | null;
+    /** The CRM role this user holds (CRM Agent, CRM Manager, ...), if any. */
+    crm_role: string | null;
 }
 
 export type LoginResult =

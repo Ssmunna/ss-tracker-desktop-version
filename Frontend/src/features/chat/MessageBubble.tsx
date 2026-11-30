@@ -346,12 +346,15 @@ function BubbleMenu({
     at,
     message,
     own,
+    canModify,
     actions,
     onClose,
 }: {
     at: { x: number; y: number };
     message: ChatMessage;
     own: boolean;
+    /** Own message, or a bot message this person may manage (group admin or the bot's creator). */
+    canModify: boolean;
     actions: BubbleActions;
     onClose: () => void;
 }) {
@@ -468,12 +471,12 @@ function BubbleMenu({
                       actions.readers(message),
                   )
                 : null}
-            {own && message.body
+            {canModify && message.body
                 ? item('Edit', <Pencil className="size-4" />, () =>
                       actions.edit(message),
                   )
                 : null}
-            {own
+            {canModify
                 ? item(
                       'Delete',
                       <Trash2 className="size-4" />,
@@ -492,6 +495,7 @@ export const MessageBubble = memo(function MessageBubble({
     seen,
     showSender,
     groupStart,
+    canManage,
     actions,
 }: {
     message: ChatMessage;
@@ -501,6 +505,8 @@ export const MessageBubble = memo(function MessageBubble({
     showSender: boolean;
     /** First message of a run by the same sender: leaves a larger gap above. */
     groupStart: boolean;
+    /** A bot's message this person may edit or delete. */
+    canManage: boolean;
     actions: BubbleActions;
 }) {
     const own = message.sender.id === selfId;
@@ -605,6 +611,11 @@ export const MessageBubble = memo(function MessageBubble({
             {showSender && !own ? (
                 <span className="px-2 text-[11px] font-bold text-slate-600">
                     {message.sender.name}
+                    {message.sender.is_bot ? (
+                        <span className="ml-1 rounded bg-slate-100 px-1 text-[9px] font-bold text-slate-500">
+                            BOT
+                        </span>
+                    ) : null}
                     {message.sender.is_client ? (
                         <span className="ml-1 font-normal text-slate-400">
                             Client
@@ -782,6 +793,7 @@ export const MessageBubble = memo(function MessageBubble({
                     at={menu}
                     message={message}
                     own={own}
+                    canModify={own || canManage}
                     actions={actions}
                     onClose={() => setMenu(null)}
                 />

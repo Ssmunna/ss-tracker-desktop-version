@@ -67,7 +67,12 @@ export interface ChatMessage {
     type: 'text' | 'file' | 'system';
     created_at: string | null;
     edited_at: string | null;
-    sender: { id: number; name: string; is_client: boolean };
+    sender: {
+        id: number;
+        name: string;
+        is_client: boolean;
+        is_bot?: boolean;
+    };
     attachments: ChatAttachment[];
     mentions: { user_id: number; name: string }[];
     reply_to: {
@@ -88,7 +93,23 @@ export interface Participant {
     last_read_message_id: number | null;
     left_at: string | null;
     label: 'client' | 'ceo_squad' | 'team';
+    is_bot?: boolean;
     user: ChatUser | null;
+}
+
+export interface ChatBot {
+    id: number;
+    name: string;
+    user_id: number;
+    last_used_at: string | null;
+    created_at: string | null;
+}
+
+/** `token` is only present right after a bot is created or re-keyed; it cannot be read again. */
+export interface ChatBotCredentials {
+    chat_id: number;
+    bot: ChatBot;
+    token: string;
 }
 
 export interface Pin {
@@ -129,12 +150,18 @@ export interface ConversationDetail {
         avatar_path: string | null;
         project_id: number | null;
         project_code: string | null;
+        /** Locked: only the group admins (and bots) can send messages. */
+        only_admins_post?: boolean;
     };
     /** Oldest first. The API sends newest first; the endpoint reverses it. */
     messages: ChatMessage[];
     has_more: boolean;
     participants: Participant[];
     is_admin: boolean;
+    /** Group admin, or holder of `chat.bots.manage` in a normal group. */
+    can_manage_bots?: boolean;
+    /** Bots whose messages this person may edit or delete: all for a group admin, else the ones they created. */
+    manageable_bot_user_ids?: number[];
     pins: Pin[];
 }
 

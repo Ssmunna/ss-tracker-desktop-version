@@ -14,6 +14,7 @@ import {
 import { TwoFactorPage } from '@/features/auth/TwoFactorPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { AppLayout, type RouteHandle } from '@/layouts/AppLayout';
+import { CRM_SETTINGS_PERMISSIONS } from '@/lib/crmNav';
 import { LegacyOrNotFound, RouteError } from '@/pages/StatusPages';
 
 /**
@@ -33,8 +34,99 @@ function lazyScreen(
     return { path, handle, lazy };
 }
 
+const crmRoutes: RouteObject[] = [
+    lazyScreen('crm', 'CRM Dashboard', 'crm.access', async () => ({
+        Component: (await import('@/features/crm/dashboard/DashboardPage'))
+            .CrmDashboardPage,
+    })),
+    lazyScreen('crm/leads', 'All Leads', 'crm.access', async () => ({
+        Component: (await import('@/features/crm/leads/LeadsPage'))
+            .CrmLeadsPage,
+    })),
+    lazyScreen('crm/leads/:leadId', 'Lead', 'crm.access', async () => ({
+        Component: (await import('@/features/crm/leads/LeadPage')).CrmLeadPage,
+    })),
+    lazyScreen(
+        'crm/leads/import',
+        'Import Leads',
+        'crm.leads.import',
+        async () => ({
+            Component: (await import('@/features/crm/leads/ImportPage'))
+                .CrmImportPage,
+        }),
+    ),
+    lazyScreen('crm/followups', 'Follow-ups', 'crm.access', async () => ({
+        Component: (await import('@/features/crm/leads/FollowupsPage'))
+            .CrmFollowupsPage,
+    })),
+    lazyScreen('crm/reminders', 'Reminders', 'crm.access', async () => ({
+        Component: (await import('@/features/crm/leads/RemindersPage'))
+            .CrmRemindersPage,
+    })),
+    lazyScreen('crm/activities', 'Activities', 'crm.access', async () => ({
+        Component: (await import('@/features/crm/leads/ActivitiesPage'))
+            .CrmActivitiesPage,
+    })),
+    lazyScreen(
+        'crm/reports/followups',
+        'Followups Report',
+        'crm.reports.followups',
+        async () => ({
+            Component: (
+                await import('@/features/crm/reports/FollowupsReportPage')
+            ).CrmFollowupsReportPage,
+        }),
+    ),
+    lazyScreen(
+        'crm/reports/today',
+        'Today Report',
+        'crm.reports.today',
+        async () => ({
+            Component: (await import('@/features/crm/reports/TodayReportPage'))
+                .CrmTodayReportPage,
+        }),
+    ),
+    lazyScreen(
+        'crm/reports/monthly',
+        'Monthly Report',
+        'crm.reports.monthly',
+        async () => ({
+            Component: (
+                await import('@/features/crm/reports/MonthlyReportPage')
+            ).CrmMonthlyReportPage,
+        }),
+    ),
+    lazyScreen(
+        'crm/reports/performance',
+        'Performance Report',
+        'crm.reports.performance',
+        async () => ({
+            Component: (
+                await import('@/features/crm/reports/PerformanceReportPage')
+            ).CrmPerformanceReportPage,
+        }),
+    ),
+    lazyScreen('crm/rms', 'RMS', 'crm.rms.view', async () => ({
+        Component: (await import('@/features/crm/rms/RmsPage')).CrmRmsPage,
+    })),
+    lazyScreen('crm/rms/:resourceId', 'Resource', 'crm.rms.view', async () => ({
+        Component: (await import('@/features/crm/rms/ResourcePage'))
+            .CrmResourcePage,
+    })),
+    lazyScreen(
+        'crm/settings',
+        'CRM Settings',
+        CRM_SETTINGS_PERMISSIONS.join('|'),
+        async () => ({
+            Component: (await import('@/features/crm/settings/SettingsPage'))
+                .CrmSettingsPage,
+        }),
+    ),
+];
+
 /** Routes behind login and inside the app shell. */
 export const appScreens: RouteObject[] = [
+    ...crmRoutes,
     // Employee (phase 4)
     lazyScreen(
         'employee',

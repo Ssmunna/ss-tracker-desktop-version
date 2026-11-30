@@ -54,3 +54,20 @@ export function saveUrl(url: string, name: string): void {
     link.click();
     link.remove();
 }
+
+/**
+ * Fetches a protected file with the token and returns an address the page can show (an `<img>` or an
+ * `<iframe>` cannot send the bearer header). The caller revokes it with `URL.revokeObjectURL`.
+ */
+export async function fetchBlobUrl(path: string): Promise<string> {
+    const token = store.getState().auth.token;
+    const response = await fetch(`${baseUrl}${path}`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: '*/*' },
+    });
+
+    if (!response.ok) {
+        throw new Error('The file is not available.');
+    }
+
+    return URL.createObjectURL(await response.blob());
+}
