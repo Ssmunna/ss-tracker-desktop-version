@@ -72,7 +72,7 @@ export function TeamTab() {
             header: 'Type',
             cell: (member) =>
                 member.is_agent ? (
-                    <Badge tone="brand">Agent</Badge>
+                    <Badge tone="brand">Lead owner</Badge>
                 ) : (
                     <Badge tone="neutral">Staff</Badge>
                 ),

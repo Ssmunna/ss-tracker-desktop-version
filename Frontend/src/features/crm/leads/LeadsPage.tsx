@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 
+import { useAppSelector } from '@/app/hooks';
 import {
     useAssignCrmLeadsMutation,
     useGetCrmBootstrapQuery,
@@ -19,7 +20,9 @@ import { Input } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { PageHeader } from '@/features/admin/org/shared';
+import { selectMe } from '@/features/auth/authSlice';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRun } from '@/hooks/useRun';
 import { useUrlParams } from '@/hooks/useUrlParams';
@@ -42,6 +45,7 @@ const FOLLOWUPS = [
 export function CrmLeadsPage() {
     const navigate = useNavigate();
     const run = useRun();
+    const me = useAppSelector(selectMe)!;
     const { can } = usePermissions();
     const { params, set, reset } = useUrlParams();
     const { data: lists } = useGetCrmBootstrapQuery();
@@ -277,6 +281,26 @@ export function CrmLeadsPage() {
                     </div>
                 }
             />
+
+            {viewAll ? (
+                <Tabs
+                    value={
+                        filters.assigned_to === String(me.user.id)
+                            ? 'mine'
+                            : 'all'
+                    }
+                    onValueChange={(value) =>
+                        set({
+                            agent: value === 'mine' ? String(me.user.id) : null,
+                        })
+                    }
+                >
+                    <TabsList aria-label="Lead scope">
+                        <TabsTrigger value="mine">My leads</TabsTrigger>
+                        <TabsTrigger value="all">All leads</TabsTrigger>
+                    </TabsList>
+                </Tabs>
+            ) : null}
 
             <div
                 className="flex flex-wrap gap-2"

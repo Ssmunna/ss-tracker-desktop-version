@@ -458,7 +458,7 @@ export interface CrmFunnelStep {
 }
 
 export interface CrmDashboard {
-    filters: { date: string; user_ids: number[] };
+    filters: { date: string; from: string; to: string; user_ids: number[] };
     widgets: {
         today?: CrmPerformance;
         month?: CrmPerformance;
@@ -480,7 +480,8 @@ export interface CrmDashboard {
 }
 
 export interface CrmDashboardFilters {
-    date?: string;
+    from?: string;
+    to?: string;
     'user_ids[]'?: string[];
     lead_source_id?: string;
     industry_id?: string;

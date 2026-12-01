@@ -32,6 +32,7 @@ import { formatDuration } from '../leads/format';
 const ALL = '__all';
 const money = (value: number) => Math.round(value).toLocaleString();
 const clock = (seconds: number) => formatDuration(seconds) || '0:00';
+const localToday = () => new Date().toLocaleDateString('en-CA');
 
 const TILES: Array<{
     key: keyof CrmPerformance;
@@ -54,8 +55,12 @@ export function CrmDashboardPage() {
     const { can } = usePermissions();
     const { data: lists } = useGetCrmBootstrapQuery();
     const agent = params.get('agent') ?? '';
+    // `date` is the old single-day link; it reads as a one-day range.
+    const from = params.get('from') ?? params.get('date') ?? '';
+    const to = params.get('to') ?? params.get('date') ?? '';
     const filters = {
-        date: params.get('date') ?? '',
+        from,
+        to,
         'user_ids[]': agent ? [agent] : undefined,
         lead_source_id: params.get('source') ?? '',
         industry_id: params.get('industry') ?? '',
@@ -68,7 +73,8 @@ export function CrmDashboardPage() {
     const widgets = data?.widgets;
     const viewAll = can('crm.dashboard.view-all');
     const activeCount = [
-        filters.date,
+        from,
+        to,
         agent,
         filters.lead_source_id,
         filters.industry_id,
@@ -108,17 +114,34 @@ export function CrmDashboardPage() {
                     {viewAll ? 'CRM dashboard' : 'My dashboard'}
                 </h1>
                 <p className="text-sm text-slate-500">
-                    Numbers for {data?.filters.date ?? 'today'}; the month
-                    blocks cover that whole month.
+                    {data
+                        ? data.filters.from === data.filters.to
+                            ? `Numbers for ${data.filters.to}`
+                            : `Numbers from ${data.filters.from} to ${data.filters.to}`
+                        : 'Numbers for today'}
+                    ; the month blocks cover the whole month of the last day.
                 </p>
             </div>
 
             <FilterBar activeCount={activeCount} onReset={reset}>
-                <Field label="Date">
+                <Field label="From">
                     <Input
                         type="date"
-                        value={filters.date}
-                        onChange={(event) => set({ date: event.target.value })}
+                        value={from}
+                        max={to || undefined}
+                        onChange={(event) =>
+                            set({ from: event.target.value, date: null })
+                        }
+                    />
+                </Field>
+                <Field label="To">
+                    <Input
+                        type="date"
+                        value={to}
+                        min={from || undefined}
+                        onChange={(event) =>
+                            set({ to: event.target.value, date: null })
+                        }
                     />
                 </Field>
                 {viewAll ? (
@@ -172,7 +195,16 @@ export function CrmDashboardPage() {
                         <FollowupStrip data={widgets.followups} />
                     ) : null}
                     {widgets?.today ? (
-                        <Block title="Today's performance">
+                        <Block
+                            title={
+                                data?.filters.from === data?.filters.to &&
+                                data?.filters.to === localToday()
+                                    ? "Today's performance"
+                                    : data?.filters.from === data?.filters.to
+                                      ? `Performance on ${data?.filters.to}`
+                                      : 'Performance in the selected dates'
+                            }
+                        >
                             <Tiles data={widgets.today} />
                         </Block>
                     ) : null}
@@ -442,7 +474,7 @@ function Comparison({
                     onValueChange={onPeriod}
                     options={[
                         { value: 'month', label: 'This month' },
-                        { value: 'day', label: 'This day' },
+                        { value: 'day', label: 'Selected dates' },
                     ]}
                 />
             }
