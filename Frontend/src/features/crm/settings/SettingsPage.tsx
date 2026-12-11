@@ -8,6 +8,7 @@ import { LookupTab } from './LookupTab';
 import { LOOKUPS } from './lookups';
 import { RolesTab } from './RolesTab';
 import { TeamTab } from './TeamTab';
+import { WeekendTab } from './WeekendTab';
 
 interface SettingsTab {
     value: string;
@@ -27,6 +28,12 @@ export function CrmSettingsPage() {
             permission: 'crm.settings.manage',
             content: <LookupTab slug={lookup.slug} />,
         })),
+        {
+            value: 'weekend',
+            label: 'Weekend',
+            permission: 'crm.settings.manage',
+            content: <WeekendTab />,
+        },
         {
             value: 'kpi',
             label: 'KPI Targets',

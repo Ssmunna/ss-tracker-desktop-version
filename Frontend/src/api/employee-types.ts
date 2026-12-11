@@ -109,6 +109,8 @@ export interface GeneralTask {
     is_locked: boolean;
     assigned_by: string | null;
     spent_minutes: number | null;
+    rejected_at: string | null;
+    reject_reason: string | null;
 }
 
 export interface GeneralTasksResponse {
@@ -118,6 +120,7 @@ export interface GeneralTasksResponse {
     monthly_weight: number;
     summary: {
         assigned: number;
+        rejected: number;
         completed: number;
         missed: number;
         late: number;

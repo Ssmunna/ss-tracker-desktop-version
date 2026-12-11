@@ -39,6 +39,13 @@ export const LOOKUPS: LookupConfig[] = [
             'The business type of a lead. Leads with no industry go to "No Industry".',
     },
     {
+        slug: 'locations',
+        tab: 'Locations',
+        singular: 'location',
+        description:
+            'Where a lead is. Agents pick one when adding a lead, and it is a dropdown in the import file.',
+    },
+    {
         slug: 'problem-statements',
         tab: 'Problem Statements',
         singular: 'problem statement',

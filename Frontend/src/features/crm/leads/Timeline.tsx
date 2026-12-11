@@ -24,7 +24,8 @@ const META: Record<CrmActivityType, { label: string; icon: LucideIcon }> = {
     visit: { label: 'Visit', icon: Footprints },
     updated: { label: 'Updated', icon: Pencil },
     sale: { label: 'Sale closed', icon: BadgeDollarSign },
-    assigned: { label: 'Reassigned', icon: UserRoundCog },
+    assigned: { label: 'Primary owner changed', icon: UserRoundCog },
+    secondary_owner: { label: 'Secondary owner', icon: UserRoundCog },
     reminder_set: { label: 'Reminder set', icon: BellRing },
     deleted: { label: 'Deleted', icon: Trash2 },
     restored: { label: 'Restored', icon: Pencil },
@@ -109,6 +110,18 @@ export function Timeline({ activities }: { activities: CrmActivity[] }) {
                                     </span>
                                 </p>
                             ))}
+                            {activity.type === 'assigned' ||
+                            activity.type === 'secondary_owner' ? (
+                                <p className="flex flex-wrap items-center gap-1 text-xs text-slate-600">
+                                    <span>
+                                        {activity.meta?.from_name ?? '–'}
+                                    </span>
+                                    <ArrowRight className="size-3" />
+                                    <span className="font-semibold text-slate-900">
+                                        {activity.meta?.to_name ?? 'removed'}
+                                    </span>
+                                </p>
+                            ) : null}
                             {activity.note ? (
                                 <p className="text-sm break-words whitespace-pre-wrap text-slate-700">
                                     {activity.note}

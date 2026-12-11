@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import {
-    useAssignCrmLeadsMutation,
+    useSetCrmSecondaryOwnerMutation,
+    useTransferCrmLeadMutation,
     useDeleteCrmLeadMutation,
     useGetCrmBootstrapQuery,
     useGetCrmLeadQuery,
@@ -15,7 +16,6 @@ import { Modal } from '@/components/ui/modal';
 import { ErrorState } from '@/components/ui/empty-state';
 import { Select } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { usePermissions } from '@/hooks/usePermissions';
 import { useRun } from '@/hooks/useRun';
 import { formatDate, formatDateTime } from '@/lib/date';
 
@@ -25,7 +25,15 @@ import { ReminderForm } from './ReminderDialog';
 import { Timeline } from './Timeline';
 import { UpdatePanel } from './UpdatePanel';
 
-function Info({ label, value }: { label: string; value?: string | null }) {
+function Info({
+    label,
+    value,
+    updated,
+}: {
+    label: string;
+    value?: string | null;
+    updated?: { at: string | null; by: string | null };
+}) {
     return (
         <div className="min-w-0">
             <dt className="text-[11px] font-bold tracking-wide text-slate-400 uppercase">
@@ -34,6 +42,12 @@ function Info({ label, value }: { label: string; value?: string | null }) {
             <dd className="text-sm break-words text-slate-900">
                 {value || '–'}
             </dd>
+            {updated?.at ? (
+                <dd className="text-[11px] text-slate-400">
+                    Updated {formatDateTime(updated.at)}
+                    {updated.by ? ` by ${updated.by}` : ''}
+                </dd>
+            ) : null}
         </div>
     );
 }
@@ -43,12 +57,16 @@ export function CrmLeadPage() {
     const id = Number(useParams().leadId);
     const navigate = useNavigate();
     const run = useRun();
-    const { can } = usePermissions();
     const { data, isLoading, isError, refetch } = useGetCrmLeadQuery(id);
     const { data: lists } = useGetCrmBootstrapQuery();
-    const [assign, { isLoading: assigning }] = useAssignCrmLeadsMutation();
+    const [transfer, { isLoading: transferring }] =
+        useTransferCrmLeadMutation();
+    const [setSecondary, { isLoading: sharing }] =
+        useSetCrmSecondaryOwnerMutation();
     const [remove] = useDeleteCrmLeadMutation();
-    const [agent, setAgent] = useState<string>();
+    const [newPrimary, setNewPrimary] = useState<string>();
+    const [secondaryPick, setSecondaryPick] = useState<string>();
+    const [confirming, setTransferring] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [reminding, setReminding] = useState(false);
 
@@ -75,6 +93,9 @@ export function CrmLeadPage() {
     }
 
     const { lead, activities, sales, reminders } = data;
+    const agentOptions = (lists?.agents ?? [])
+        .filter((a) => a.id !== lead.owner?.id)
+        .map((a) => ({ value: String(a.id), label: a.name }));
 
     return (
         <div className="space-y-4">
@@ -108,42 +129,6 @@ export function CrmLeadPage() {
                         </div>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        {can('crm.leads.assign') ? (
-                            <>
-                                <Select
-                                    aria-label="Reassign to agent"
-                                    className="w-44"
-                                    value={agent}
-                                    onValueChange={setAgent}
-                                    placeholder="Reassign to..."
-                                    options={(lists?.agents ?? [])
-                                        .filter((a) => a.id !== lead.owner?.id)
-                                        .map((a) => ({
-                                            value: String(a.id),
-                                            label: a.name,
-                                        }))}
-                                />
-                                <Button
-                                    variant="outline"
-                                    disabled={!agent}
-                                    loading={assigning}
-                                    onClick={async () => {
-                                        if (
-                                            await run(
-                                                assign({
-                                                    lead_ids: [lead.id],
-                                                    assigned_to: Number(agent),
-                                                }),
-                                            )
-                                        ) {
-                                            setAgent(undefined);
-                                        }
-                                    }}
-                                >
-                                    Reassign
-                                </Button>
-                            </>
-                        ) : null}
                         {lead.can.delete ? (
                             <Button
                                 variant="ghost"
@@ -158,9 +143,21 @@ export function CrmLeadPage() {
                 </div>
 
                 <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <Info label="Owner name" value={lead.owner_name} />
-                    <Info label="Manager name" value={lead.manager_name} />
-                    <Info label="Manager number" value={lead.manager_number} />
+                    <Info
+                        label="Owner name"
+                        value={lead.owner_name}
+                        updated={lead.contact_updates?.owner_name}
+                    />
+                    <Info
+                        label="Manager name"
+                        value={lead.manager_name}
+                        updated={lead.contact_updates?.manager_name}
+                    />
+                    <Info
+                        label="Manager number"
+                        value={lead.manager_number}
+                        updated={lead.contact_updates?.manager_number}
+                    />
                     <Info label="Email" value={lead.email} />
                     <Info label="WhatsApp" value={lead.whatsapp_number} />
                     <Info label="Telegram" value={lead.telegram_number} />
@@ -168,7 +165,7 @@ export function CrmLeadPage() {
                         label="Birth day"
                         value={lead.birthday && formatDate(lead.birthday)}
                     />
-                    <Info label="Location" value={lead.location} />
+                    <Info label="Location" value={lead.location?.name} />
                     <Info label="Lead source" value={lead.lead_source?.name} />
                     <Info label="Industry" value={lead.industry?.name} />
                     <Info
@@ -198,6 +195,93 @@ export function CrmLeadPage() {
                     </div>
                     <Info label="Sales value" value={lead.sales_value} />
                 </dl>
+                {lead.can.share ? (
+                    <div className="grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+                        <div className="space-y-2">
+                            <p className="text-sm font-bold text-slate-900">
+                                Primary owner: {lead.owner?.name ?? '–'}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                                Gets every KPI of this lead. Transferring it
+                                moves the KPI to the new owner.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Select
+                                    aria-label="Transfer primary owner to"
+                                    className="w-52"
+                                    value={newPrimary}
+                                    onValueChange={setNewPrimary}
+                                    placeholder="Transfer to..."
+                                    options={agentOptions}
+                                />
+                                <Button
+                                    variant="outline"
+                                    disabled={!newPrimary}
+                                    onClick={() => setTransferring(true)}
+                                >
+                                    Transfer
+                                </Button>
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <p className="text-sm font-bold text-slate-900">
+                                Secondary owner:{' '}
+                                {lead.secondary_owner?.name ?? 'None'}
+                            </p>
+                            <p className="text-xs text-slate-500">
+                                Works this lead like the primary owner and sees
+                                it in their leads. Every KPI stays with the
+                                primary owner.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Select
+                                    aria-label="Secondary owner"
+                                    className="w-52"
+                                    value={secondaryPick}
+                                    onValueChange={setSecondaryPick}
+                                    placeholder="Choose an agent..."
+                                    options={agentOptions}
+                                />
+                                <Button
+                                    variant="outline"
+                                    disabled={!secondaryPick}
+                                    loading={sharing}
+                                    onClick={async () => {
+                                        if (
+                                            await run(
+                                                setSecondary({
+                                                    id: lead.id,
+                                                    user_id:
+                                                        Number(secondaryPick),
+                                                }),
+                                            )
+                                        ) {
+                                            setSecondaryPick(undefined);
+                                        }
+                                    }}
+                                >
+                                    Set
+                                </Button>
+                                {lead.secondary_owner ? (
+                                    <Button
+                                        variant="ghost"
+                                        loading={sharing}
+                                        onClick={() =>
+                                            void run(
+                                                setSecondary({
+                                                    id: lead.id,
+                                                    user_id: null,
+                                                }),
+                                            )
+                                        }
+                                    >
+                                        Remove
+                                    </Button>
+                                ) : null}
+                            </div>
+                        </div>
+                    </div>
+                ) : null}
                 {lead.note ? (
                     <p className="rounded-xl bg-slate-50 p-3 text-sm break-words whitespace-pre-wrap text-slate-700">
                         {lead.note}
@@ -209,8 +293,11 @@ export function CrmLeadPage() {
                 <UpdatePanel key={lead.id} lead={lead} />
             ) : (
                 <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-500">
-                    Only {lead.owner?.name ?? 'the assigned agent'} can update
-                    this lead.
+                    Only {lead.owner?.name ?? 'the assigned agent'}
+                    {lead.secondary_owner
+                        ? ` and ${lead.secondary_owner.name}`
+                        : ''}{' '}
+                    can update this lead.
                 </p>
             )}
 
@@ -304,6 +391,31 @@ export function CrmLeadPage() {
                 <h2 className="text-base font-bold text-slate-900">History</h2>
                 <Timeline activities={activities} />
             </Card>
+
+            <ConfirmDialog
+                open={confirming}
+                onOpenChange={setTransferring}
+                title="Transfer the primary owner?"
+                description={`${
+                    lists?.agents.find((a) => String(a.id) === newPrimary)
+                        ?.name ?? 'The new owner'
+                } becomes the primary owner of "${lead.business_name}" and gets every KPI of it from now on.`}
+                confirmLabel="Transfer"
+                loading={transferring}
+                onConfirm={async () => {
+                    if (
+                        await run(
+                            transfer({
+                                id: lead.id,
+                                assigned_to: Number(newPrimary),
+                            }),
+                        )
+                    ) {
+                        setTransferring(false);
+                        setNewPrimary(undefined);
+                    }
+                }}
+            />
 
             <ConfirmDialog
                 open={deleting}

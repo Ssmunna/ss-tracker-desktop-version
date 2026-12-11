@@ -29,7 +29,6 @@ const TEXT_FIELDS = [
     'manager_name',
     'manager_number',
     'birthday',
-    'location',
     'note',
 ] as const;
 
@@ -112,6 +111,7 @@ export function AddLeadForm({ onDone }: { onDone: (id: number) => void }) {
                     for (const [key, field] of [
                         ['lead_source_id', 'source'],
                         ['industry_id', 'industry'],
+                        ['location_id', 'location'],
                         ['problem_statement_id', 'problem'],
                         ['lead_status_id', 'status'],
                         ['assigned_to', 'agent'],
@@ -171,7 +171,14 @@ export function AddLeadForm({ onDone }: { onDone: (id: number) => void }) {
                     />
                 </Field>
                 {text('owner_name', 'Owner name')}
-                {text('location', 'Location')}
+                <Field label="Location" error={errors.location_id}>
+                    <Select
+                        value={form.location}
+                        onValueChange={(value) => set('location', value)}
+                        placeholder="Select"
+                        options={options(lists?.locations)}
+                    />
+                </Field>
 
                 <Field label="Industry" error={errors.industry_id}>
                     <Select

@@ -1,10 +1,14 @@
-import { baseApi } from '../baseApi';
+import { type ApiMeta, baseApi } from '../baseApi';
 import type {
     OngoingList,
     OngoingProject,
     OngoingSettings,
     OngoingTask,
     OngoingTaskInput,
+    ProjectCustomer,
+    ProjectCustomerInput,
+    ProjectCustomerRowsPage,
+    ProjectCustomersPage,
     ProjectOngoingTasks,
 } from '../ongoing-types';
 
@@ -18,6 +22,7 @@ export const ongoingTasksApi = baseApi.injectEndpoints({
                 project_id?: string;
                 developer_id?: string;
                 created_by?: string;
+                customer_id?: string;
                 status?: string;
             }
         >({
@@ -132,6 +137,72 @@ export const ongoingTasksApi = baseApi.injectEndpoints({
             }),
             invalidatesTags: ['OngoingTask'],
         }),
+        /** A project's customers, searched on the server (`manage` or an ongoing team member). */
+        getProjectCustomers: build.query<
+            ProjectCustomersPage,
+            {
+                projectId: number;
+                scope: 'manage' | 'mine';
+                search?: string;
+                page?: number;
+            }
+        >({
+            query: ({ projectId, scope, ...params }) => ({
+                url:
+                    scope === 'mine'
+                        ? `/projects/${projectId}/ongoing-customers`
+                        : `/manage/projects/${projectId}/customers`,
+                params,
+            }),
+            transformResponse: (items: ProjectCustomer[], meta) => ({
+                items,
+                meta: (meta as ApiMeta | undefined)
+                    ?.envelope as ProjectCustomersPage['meta'],
+            }),
+            providesTags: ['ProjectCustomer'],
+        }),
+        /** Every customer across projects, for the Customers page. */
+        getAllProjectCustomers: build.query<
+            ProjectCustomerRowsPage,
+            { project_id?: string; search?: string; page?: number }
+        >({
+            query: (params) => ({ url: '/manage/project-customers', params }),
+            transformResponse: (
+                items: ProjectCustomerRowsPage['items'],
+                meta,
+            ) => ({
+                items,
+                meta: (meta as ApiMeta | undefined)
+                    ?.envelope as ProjectCustomerRowsPage['meta'],
+            }),
+            providesTags: ['ProjectCustomer'],
+        }),
+        saveProjectCustomer: build.mutation<
+            ProjectCustomer,
+            {
+                projectId: number;
+                scope: 'manage' | 'mine';
+                id?: number;
+            } & ProjectCustomerInput
+        >({
+            query: ({ projectId, scope, id, ...body }) => ({
+                url: id
+                    ? `/manage/project-customers/${id}`
+                    : scope === 'mine'
+                      ? `/projects/${projectId}/ongoing-customers`
+                      : `/manage/projects/${projectId}/customers`,
+                method: id ? 'PATCH' : 'POST',
+                body,
+            }),
+            invalidatesTags: ['ProjectCustomer'],
+        }),
+        deleteProjectCustomer: build.mutation<{ message: string }, number>({
+            query: (id) => ({
+                url: `/manage/project-customers/${id}`,
+                method: 'DELETE',
+            }),
+            invalidatesTags: ['ProjectCustomer', 'OngoingTask'],
+        }),
         deleteMyOngoingTask: build.mutation<{ message: string }, number>({
             query: (id) => ({
                 url: `/ongoing-tasks/${id}`,
@@ -167,5 +238,9 @@ export const {
     useGetProjectOngoingTasksQuery,
     useSaveMyOngoingTaskMutation,
     useDeleteMyOngoingTaskMutation,
+    useGetProjectCustomersQuery,
+    useGetAllProjectCustomersQuery,
+    useSaveProjectCustomerMutation,
+    useDeleteProjectCustomerMutation,
     useToggleOngoingFeatureMutation,
 } = ongoingTasksApi;

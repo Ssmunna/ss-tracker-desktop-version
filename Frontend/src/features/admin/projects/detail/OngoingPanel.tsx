@@ -114,6 +114,11 @@ export function OngoingPanel({ projectId }: { projectId: number }) {
                             : 'Unassigned'}
                         {task.assigned_by ? ` · by ${task.assigned_by}` : ''}
                     </p>
+                    {task.customer ? (
+                        <p className="truncate text-xs font-semibold text-brand-600">
+                            Customer: {task.customer.name}
+                        </p>
+                    ) : null}
                 </div>
             ),
         },

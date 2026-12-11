@@ -7,8 +7,6 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-
-import type { Priority } from '@/api/employee-types';
 import {
     useCarryOverOngoingTaskMutation,
     useDeleteOngoingTaskMutation,
@@ -34,10 +32,10 @@ import { currentMonth } from '@/features/admin/general/month';
 import { MonthField } from '@/features/admin/general/shared';
 import { PageHeader } from '@/features/admin/org/shared';
 import { TaskForm } from '@/features/ongoing/TaskForm';
-import { PriorityBadge } from '@/features/employee/workspace/shared';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRun } from '@/hooks/useRun';
 import { formatDate } from '@/lib/date';
+import { initials } from '@/features/employee/workspace/taskTableStyles';
 
 /**
  * Every ongoing task across projects: filter by project, employee, creator and status, see who
@@ -51,12 +49,14 @@ export function OngoingTasksPage() {
     const projectId = params.get('project_id') ?? '';
     const developerId = params.get('developer_id') ?? '';
     const createdBy = params.get('created_by') ?? '';
+    const customerId = params.get('customer_id') ?? '';
     const status = params.get('status') ?? '';
     const { data, isLoading, isError, refetch } = useGetOngoingListQuery({
         month,
         project_id: projectId || undefined,
         developer_id: developerId || undefined,
         created_by: createdBy || undefined,
+        customer_id: customerId || undefined,
         status: status || undefined,
     });
     const [removeTask] = useDeleteOngoingTaskMutation();
@@ -88,13 +88,8 @@ export function OngoingTasksPage() {
             primary: true,
             cell: (task) => (
                 <div className="min-w-0">
-                    <p className="truncate font-bold text-slate-900">
+                    <p className="truncate text-[13px] font-semibold text-slate-900">
                         {task.title}
-                    </p>
-                    <p className="truncate text-xs font-normal text-slate-500">
-                        {task.assignee
-                            ? `${task.assignee.name} (${task.assignee.developer_code})`
-                            : 'Unassigned'}
                     </p>
                 </div>
             ),
@@ -106,7 +101,7 @@ export function OngoingTasksPage() {
                 task.project ? (
                     <Link
                         to={`/admin/projects/${task.project.id}?tab=ongoing`}
-                        className="text-xs font-bold text-brand-600 hover:underline"
+                        className="text-[11px] font-bold text-brand-600 hover:underline"
                     >
                         {task.project.name}{' '}
                         <span className="font-normal text-slate-500">
@@ -116,10 +111,43 @@ export function OngoingTasksPage() {
                 ) : null,
         },
         {
+            key: 'customer',
+            header: 'Customer',
+            cell: (task) =>
+                task.customer ? (
+                    <span className="text-[11px] font-semibold text-slate-700">
+                        {task.customer.name}
+                    </span>
+                ) : (
+                    <span className="text-[11px] text-slate-400">—</span>
+                ),
+        },
+        {
+            key: 'assignee',
+            header: 'Assigned',
+            cell: (task) =>
+                task.assignee ? (
+                    <div className="flex flex-wrap gap-1">
+                        <span className="inline-flex h-6 max-w-40 items-center gap-1.5 rounded-full border border-slate-200 bg-white pr-2 pl-1 text-[11px] font-medium text-slate-700">
+                            <span className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-[8px] font-bold text-emerald-700">
+                                {initials(task.assignee.name)}
+                            </span>
+                            <span className="truncate">
+                                {task.assignee.name}
+                            </span>
+                        </span>
+                    </div>
+                ) : (
+                    <span className="text-[11px] text-slate-400">
+                        Unassigned
+                    </span>
+                ),
+        },
+        {
             key: 'created_by',
             header: 'Created by',
             cell: (task) => (
-                <span className="text-xs">{task.created_by ?? '—'}</span>
+                <span className="text-[11px]">{task.created_by ?? '—'}</span>
             ),
         },
         {
@@ -144,9 +172,6 @@ export function OngoingTasksPage() {
                                 ? 'Overdue'
                                 : 'Pending'}
                     </Badge>
-                    <PriorityBadge
-                        priority={task.priority as Priority | null}
-                    />
                     {task.carried_over ? (
                         <Badge tone="info">Carried over</Badge>
                     ) : null}
@@ -157,7 +182,7 @@ export function OngoingTasksPage() {
             key: 'deadline',
             header: 'Deadline',
             cell: (task) => (
-                <span className="text-xs">{formatDate(task.deadline)}</span>
+                <span className="text-[11px]">{formatDate(task.deadline)}</span>
             ),
         },
         {
@@ -250,6 +275,7 @@ export function OngoingTasksPage() {
                     Number(Boolean(projectId)) +
                     Number(Boolean(developerId)) +
                     Number(Boolean(createdBy)) +
+                    Number(Boolean(customerId)) +
                     Number(Boolean(status))
                 }
                 onReset={() =>
@@ -257,6 +283,7 @@ export function OngoingTasksPage() {
                         project_id: null,
                         developer_id: null,
                         created_by: null,
+                        customer_id: null,
                         status: null,
                     })
                 }

@@ -105,21 +105,31 @@ export function GeneralTasksPage() {
                         tone={
                             task.status === 'completed'
                                 ? 'success'
-                                : task.is_overdue
+                                : task.status === 'rejected'
                                   ? 'danger'
-                                  : 'warning'
+                                  : task.is_overdue
+                                    ? 'danger'
+                                    : 'warning'
                         }
                     >
                         {task.status === 'completed'
                             ? 'Completed'
-                            : task.is_overdue
-                              ? 'Overdue'
-                              : 'Pending'}
+                            : task.status === 'rejected'
+                              ? 'Rejected'
+                              : task.is_overdue
+                                ? 'Overdue'
+                                : 'Pending'}
                     </Badge>
                     <PriorityBadge
                         priority={task.priority as Priority | null}
                     />
                     {task.is_locked ? <Badge>Month closed</Badge> : null}
+                    {task.reject_reason ? (
+                        <p className="w-full text-xs text-red-600">
+                            Rejected by {task.assignee?.name ?? 'assignee'}:{' '}
+                            {task.reject_reason}
+                        </p>
+                    ) : null}
                 </div>
             ),
         },
@@ -259,6 +269,7 @@ export function GeneralTasksPage() {
                             { value: 'pending', label: 'Pending' },
                             { value: 'completed', label: 'Completed' },
                             { value: 'overdue', label: 'Overdue' },
+                            { value: 'rejected', label: 'Rejected' },
                         ]}
                     />
                 </Field>

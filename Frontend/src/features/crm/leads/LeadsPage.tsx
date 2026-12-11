@@ -42,6 +42,9 @@ const FOLLOWUPS = [
 ];
 
 /** All Leads: the agent's own leads, or every lead for people who may see them all. */
+/** How many leads a page can hold; the server does the paging and counting. */
+const PAGE_SIZES = [10, 25, 50, 100];
+
 export function CrmLeadsPage() {
     const navigate = useNavigate();
     const run = useRun();
@@ -67,6 +70,9 @@ export function CrmLeadsPage() {
     const search = params.get('search') ?? '';
     const [draft, setDraft] = useState(search);
     const page = Number(params.get('page') ?? 1);
+    const perPage = PAGE_SIZES.includes(Number(params.get('per_page')))
+        ? Number(params.get('per_page'))
+        : PAGE_SIZES[1];
     const filters = {
         search,
         lead_source_id: params.get('source') ?? '',
@@ -79,6 +85,7 @@ export function CrmLeadsPage() {
         created_from: params.get('from') ?? '',
         created_to: params.get('to') ?? '',
         page,
+        per_page: perPage,
     };
     const { data, isLoading, isError, refetch } = useGetCrmLeadsQuery(filters);
     const viewAll = can('crm.leads.view-all');
@@ -160,7 +167,7 @@ export function CrmLeadsPage() {
                         {lead.business_name}
                     </p>
                     <p className="truncate text-xs text-slate-500">
-                        {[lead.owner_name, lead.location]
+                        {[lead.owner_name, lead.location?.name]
                             .filter(Boolean)
                             .join(' · ')}
                     </p>
@@ -480,12 +487,38 @@ export function CrmLeadsPage() {
             />
 
             {data ? (
-                <Pagination
-                    page={data.meta.current_page}
-                    pageCount={data.meta.last_page}
-                    total={data.meta.total}
-                    onPageChange={(next) => set({ page: String(next) })}
-                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs text-slate-500">Show</span>
+                        <Select
+                            aria-label="Leads per page"
+                            density="compact"
+                            className="w-24"
+                            value={String(perPage)}
+                            onValueChange={(value) =>
+                                set({
+                                    per_page:
+                                        Number(value) === PAGE_SIZES[1]
+                                            ? null
+                                            : value,
+                                    page: null,
+                                })
+                            }
+                            options={PAGE_SIZES.map((size) => ({
+                                value: String(size),
+                                label: String(size),
+                            }))}
+                        />
+                    </div>
+                    <div className="min-w-0 flex-1 sm:flex-none">
+                        <Pagination
+                            page={data.meta.current_page}
+                            pageCount={data.meta.last_page}
+                            total={data.meta.total}
+                            onPageChange={(next) => set({ page: String(next) })}
+                        />
+                    </div>
+                </div>
             ) : null}
 
             <Modal open={adding} onOpenChange={setAdding}>

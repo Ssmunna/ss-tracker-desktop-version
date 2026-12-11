@@ -165,13 +165,13 @@ export function CrmImportPage() {
                 </h2>
                 <p className="text-sm text-slate-600">
                     Download the template, fill it in and upload it here. It has
-                    every lead column. Industry, lead source, problem statement,
-                    lead status and call / visit status are dropdowns of
-                    today&apos;s values (also listed on its Reference sheet), so
-                    they always match the system. Only phone number and business
-                    name are required; anything you leave empty gets its
-                    default. Download it again whenever you add a new industry,
-                    source or status in Settings.
+                    every lead column. Industry, location, lead source, problem
+                    statement, lead status and call / visit status are dropdowns
+                    of today&apos;s values (also listed on its Reference sheet),
+                    so they always match the system. Only phone number and
+                    business name are required; anything you leave empty gets
+                    its default. Download it again whenever you add a new
+                    industry, location, source or status in Settings.
                 </p>
                 <div>
                     <Button
@@ -388,6 +388,22 @@ function PreviewCard({
                     <Link
                         className="underline"
                         to="/crm/settings?tab=industries"
+                    >
+                        Settings
+                    </Link>{' '}
+                    and upload again.
+                </p>
+            </Notice>
+            <Notice
+                tone="warning"
+                title="These locations are not in the list. Those leads will be imported without a location."
+                values={summary?.to_none.location ?? {}}
+            >
+                <p className="text-xs">
+                    To sort them, add the location in{' '}
+                    <Link
+                        className="underline"
+                        to="/crm/settings?tab=locations"
                     >
                         Settings
                     </Link>{' '}

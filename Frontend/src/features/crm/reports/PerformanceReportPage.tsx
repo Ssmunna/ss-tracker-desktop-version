@@ -23,6 +23,7 @@ const METRICS = [
     ['revenue', 'Revenue'],
     ['sales', 'Sales'],
     ['talk_time', 'Talk time (seconds)'],
+    ['demo_time', 'Demo time (seconds)'],
     ['new_clients', 'New clients'],
     ['followup_clients', 'Followup clients'],
 ] as const;
@@ -129,6 +130,7 @@ export function CrmPerformanceReportPage() {
                             'Calls',
                             'Connected',
                             'Talk time',
+                            'Demo time',
                             'Demo',
                             'Revenue',
                             'New client',
@@ -163,6 +165,7 @@ export function CrmPerformanceReportPage() {
                                 <td>{row.calls}</td>
                                 <td>{row.connected_calls}</td>
                                 <td>{clock(row.talk_time)}</td>
+                                <td>{clock(row.demo_time)}</td>
                                 <td>{row.demos}</td>
                                 <td>{money(row.revenue)}</td>
                                 <td>{row.new_clients}</td>
@@ -187,7 +190,7 @@ export function CrmPerformanceReportPage() {
                                 <td className="font-semibold">{label}</td>
                                 {data.trend.series.map((series) => (
                                     <td key={series.user.id}>
-                                        {metric === 'talk_time'
+                                        {metric === 'talk_time' || metric === 'demo_time'
                                             ? clock(series.values[index])
                                             : metric === 'revenue'
                                               ? money(series.values[index])

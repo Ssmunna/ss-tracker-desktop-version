@@ -274,9 +274,10 @@ export function GeneralEmployeePage() {
                 />
             </div>
             {summary ? (
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                     <StatCard label="Assigned" value={summary.assigned} />
                     <StatCard label="Completed" value={summary.completed} />
+                    <StatCard label="Rejected" value={summary.rejected} />
                     <StatCard
                         label="Missed"
                         value={summary.missed}

@@ -35,6 +35,7 @@ export interface CrmBootstrap {
     crm_role: string | null;
     lead_sources: CrmKeyedLookup[];
     industries: CrmKeyedLookup[];
+    locations: CrmLookup[];
     problem_statements: CrmLookup[];
     lead_statuses: CrmLeadStatus[];
     contact_statuses: CrmContactStatus[];
@@ -47,6 +48,7 @@ export interface CrmBootstrap {
 export type CrmLookupSlug =
     | 'lead-sources'
     | 'industries'
+    | 'locations'
     | 'problem-statements'
     | 'lead-statuses'
     | 'contact-statuses'
@@ -128,7 +130,12 @@ export interface CrmLead {
     birthday: string | null;
     manager_name: string | null;
     manager_number: string | null;
-    location: string | null;
+    /** When and by whom the agent-editable contact fields last changed; `by` is only sent with one lead. */
+    contact_updates: Record<
+        'owner_name' | 'manager_name' | 'manager_number',
+        { at: string | null; by: string | null }
+    >;
+    location: CrmNamed | null;
     industry: CrmNamed | null;
     problem_statement: CrmNamed | null;
     lead_status: (CrmNamed & { color: string; is_won: boolean }) | null;
@@ -142,7 +149,9 @@ export interface CrmLead {
     last_contacted_at: string | null;
     entry_method: 'manual' | 'csv';
     owner: CrmNamed | null;
-    can: { update: boolean; delete: boolean };
+    /** Sees the lead in their list; every KPI stays with the primary owner. */
+    secondary_owner: CrmNamed | null;
+    can: { update: boolean; delete: boolean; share: boolean };
 }
 
 export interface CrmLeadsMeta {
@@ -184,6 +193,7 @@ export type CrmActivityType =
     | 'updated'
     | 'sale'
     | 'assigned'
+    | 'secondary_owner'
     | 'reminder_set'
     | 'deleted'
     | 'restored';
@@ -207,6 +217,8 @@ export interface CrmActivity {
             new: string | null;
         }>;
         amount?: string;
+        from_name?: string | null;
+        to_name?: string | null;
     } | null;
     created_at: string;
 }
@@ -241,7 +253,7 @@ export interface CrmNewLeadInput {
     manager_name?: string;
     manager_number?: string;
     birthday?: string;
-    location?: string;
+    location_id?: number;
     lead_source_id?: number;
     industry_id?: number;
     problem_statement_id?: number;
@@ -253,6 +265,9 @@ export interface CrmNewLeadInput {
 
 /** The only fields the update button can change. */
 export interface CrmLeadUpdateInput {
+    owner_name?: string | null;
+    manager_name?: string | null;
+    manager_number?: string | null;
     contact_type?: 'call' | 'visit';
     contact_status_id?: number;
     call_duration?: number;
@@ -299,6 +314,7 @@ export interface CrmImport {
         }>;
         to_none: {
             industry: Record<string, number>;
+            location?: Record<string, number>;
             lead_source: Record<string, number>;
         };
         unknown: {
@@ -443,6 +459,7 @@ export interface CrmComparisonRow {
     calls: number;
     connected: number;
     talk_time: number;
+    demo_time: number;
     demos: number;
     revenue: number;
     new_clients: number;
@@ -578,6 +595,7 @@ export interface CrmDayNumbers {
     demos: number;
     revenue: number;
     talk_time: number;
+    demo_time: number;
     sales: number;
 }
 
@@ -626,6 +644,7 @@ export interface CrmMonthlyAgent {
     connected_calls: number;
     followup_calls: number;
     talk_time: number;
+    demo_time: number;
     demos: number;
     revenue: number;
     sales: number;
@@ -672,6 +691,7 @@ export interface CrmPerformanceReport {
         calls: number;
         connected_calls: number;
         talk_time: number;
+        demo_time: number;
         demos: number;
         revenue: number;
         new_clients: number;
@@ -742,4 +762,12 @@ export interface CrmResourceViewer {
     user: string | null;
     views: number;
     last_viewed_at: string;
+}
+
+/** The CRM's weekly days off (0 = Sunday ... 6 = Saturday). */
+export interface CrmWeekend {
+    weekly_holidays: number[];
+    /** True until the CRM sets its own days off. */
+    follows_company: boolean;
+    company_weekly_holidays: number[];
 }

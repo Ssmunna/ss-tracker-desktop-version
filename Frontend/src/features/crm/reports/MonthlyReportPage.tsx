@@ -78,6 +78,7 @@ export function CrmMonthlyReportPage() {
                             'Connected',
                             'Followup',
                             'Talk time',
+                            'Demo time',
                             'Demo',
                             'Sales',
                             'Revenue',
@@ -98,6 +99,7 @@ export function CrmMonthlyReportPage() {
                                 <td>{agent.connected_calls}</td>
                                 <td>{agent.followup_calls}</td>
                                 <td>{clock(agent.talk_time)}</td>
+                                <td>{clock(agent.demo_time)}</td>
                                 <td>{agent.demos}</td>
                                 <td>{agent.sales}</td>
                                 <td>{money(agent.revenue)}</td>
@@ -128,6 +130,7 @@ export function CrmMonthlyReportPage() {
                             'Demo',
                             'Revenue',
                             'Talk time',
+                            'Demo time',
                             'Daily target',
                         ]}
                     >
@@ -152,6 +155,7 @@ export function CrmMonthlyReportPage() {
                                 <td>{day.demos}</td>
                                 <td>{money(day.revenue)}</td>
                                 <td>{clock(day.talk_time)}</td>
+                                <td>{clock(day.demo_time)}</td>
                                 <td>
                                     {day.met === null ? (
                                         '–'

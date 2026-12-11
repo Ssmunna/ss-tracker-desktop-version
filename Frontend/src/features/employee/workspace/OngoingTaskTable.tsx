@@ -190,6 +190,12 @@ export function OngoingTaskTable({
                                             >
                                                 {task.title}
                                             </p>
+                                            {task.customer ? (
+                                                <p className="mt-0.5 truncate text-xs font-semibold text-brand-600">
+                                                    Customer:{' '}
+                                                    {task.customer.name}
+                                                </p>
+                                            ) : null}
                                             {task.description ? (
                                                 <p className="mt-0.5 max-w-xs truncate text-xs text-slate-500">
                                                     {task.description}

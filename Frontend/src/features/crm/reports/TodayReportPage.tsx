@@ -88,6 +88,7 @@ export function CrmTodayReportPage() {
                             'Demo',
                             'Revenue',
                             'Talk time',
+                            'Demo time',
                         ]}
                     >
                         {data.agents.map((row) => (
@@ -121,6 +122,7 @@ export function CrmTodayReportPage() {
                                     target={row.targets.talk_time}
                                     format={clock}
                                 />
+                                <td>{clock(row.demo_time)}</td>
                             </tr>
                         ))}
                         <tr className="bg-slate-50 font-bold">
@@ -133,6 +135,7 @@ export function CrmTodayReportPage() {
                             <td>{data.total.demos}</td>
                             <td>{money(data.total.revenue)}</td>
                             <td>{clock(data.total.talk_time)}</td>
+                            <td>{clock(data.total.demo_time)}</td>
                         </tr>
                     </SimpleTable>
 

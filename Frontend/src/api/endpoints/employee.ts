@@ -94,6 +94,18 @@ export const employeeApi = baseApi.injectEndpoints({
             },
             invalidatesTags: ['GeneralTask', 'OngoingTask', 'Task', 'Project'],
         }),
+        /** Turn a general task down; the reason goes to whoever assigned it. */
+        rejectGeneralTask: build.mutation<
+            { message: string },
+            { taskId: number; reason: string }
+        >({
+            query: ({ taskId, reason }) => ({
+                url: `/general-tasks/${taskId}/reject`,
+                method: 'POST',
+                body: { reason },
+            }),
+            invalidatesTags: ['GeneralTask', 'Me'],
+        }),
         submitManualReport: build.mutation<
             { message: string },
             { report_text: string }
@@ -113,6 +125,7 @@ export const {
     useGetMyProjectsQuery,
     useUpdateProjectTeamMutation,
     useGetMyGeneralTasksQuery,
+    useRejectGeneralTaskMutation,
     useSetTaskStatusMutation,
     useSubmitManualReportMutation,
 } = employeeApi;

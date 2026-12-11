@@ -197,6 +197,17 @@ export const appScreens: RouteObject[] = [
         }),
     ),
 
+    lazyScreen(
+        'admin/customers',
+        'Customers',
+        'customers.view',
+        async () => ({
+            Component: (
+                await import('@/features/admin/customers/CustomersPage')
+            ).CustomersPage,
+        }),
+    ),
+
     // Admin: Ticketing module
     lazyScreen('admin/ticketing', 'Ticketing', 'ticketing.view', async () => ({
         Component: (await import('@/features/admin/ticketing/OverviewPage'))

@@ -13,6 +13,8 @@ export interface AdminGeneralTask {
     assignee: { id: number; name: string; developer_code: string } | null;
     assigned_by?: string | null;
     spent_minutes?: number | null;
+    rejected_at: string | null;
+    reject_reason: string | null;
 }
 
 export interface Person {
@@ -37,6 +39,7 @@ export interface GeneralSummaryRow {
     developer_name: string;
     developer_code: string;
     assigned: number;
+    rejected: number;
     completed: number;
     missed: number;
     late: number;

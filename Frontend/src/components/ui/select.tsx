@@ -51,17 +51,45 @@ export function Select({
     aria['aria-describedby'] ??= field?.describedBy;
 
     // Radix focuses the chosen item as the list opens, and again when that item is filtered out
-    // of the list; take the focus back for the search box each time.
+    // of the list; take the focus back for the search box each time. On a touch screen the search
+    // box is left alone until it is tapped, so the keyboard does not cover the list on open.
     useEffect(() => {
         if (!open) {
             return;
         }
 
-        searchRef.current?.focus();
-        const timer = window.setTimeout(() => searchRef.current?.focus(), 0);
+        const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+        const focus = () => searchRef.current?.focus({ preventScroll: true });
+
+        if (touch && query === '') {
+            return;
+        }
+
+        focus();
+        const timer = window.setTimeout(focus, 0);
 
         return () => window.clearTimeout(timer);
     }, [open, query]);
+
+    // Radix closes the list on every window resize. The on-screen keyboard resizes the window
+    // (height only), which closed the list the moment the search box was tapped. Only a change
+    // of width, such as turning the phone, may still close it.
+    useEffect(() => {
+        if (!open) {
+            return;
+        }
+
+        const width = window.innerWidth;
+        const keepOpen = (event: Event) => {
+            if (window.innerWidth === width) {
+                event.stopImmediatePropagation();
+            }
+        };
+
+        window.addEventListener('resize', keepOpen, true);
+
+        return () => window.removeEventListener('resize', keepOpen, true);
+    }, [open]);
 
     const needle = query.trim().toLowerCase();
     const shown = needle

@@ -1,10 +1,11 @@
-import { CheckCircle2, RotateCcw } from 'lucide-react';
+import { CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import { errorMessage } from '@/api/baseApi';
 import {
     useGetMyGeneralTasksQuery,
+    useRejectGeneralTaskMutation,
     useSetTaskStatusMutation,
 } from '@/api/endpoints/employee';
 import type { GeneralTask, Priority } from '@/api/employee-types';
@@ -21,6 +22,7 @@ import { formatDate } from '@/lib/date';
 import { formatMinutes } from '@/lib/time';
 
 import { CompleteTaskDialog } from './components/CompleteTaskDialog';
+import { RejectTaskDialog } from './components/RejectTaskDialog';
 
 const priorityTone: Record<
     Priority,
@@ -38,13 +40,20 @@ export function MyGeneralTasksPage() {
         month ? { month } : undefined,
     );
     const [setStatus, { isLoading: saving }] = useSetTaskStatusMutation();
+    const [rejectTask, { isLoading: rejecting }] =
+        useRejectGeneralTaskMutation();
     const [completing, setCompleting] = useState<GeneralTask | null>(null);
+    const [rejectingTask, setRejectingTask] = useState<GeneralTask | null>(
+        null,
+    );
     const [reopening, setReopening] = useState<GeneralTask | null>(null);
 
     const groups = useMemo(() => {
         const tasks = data?.tasks ?? [];
         const today = data?.today ?? '';
-        const open = tasks.filter((task) => task.status !== 'completed');
+        const open = tasks.filter(
+            (task) => task.status !== 'completed' && task.status !== 'rejected',
+        );
 
         return [
             {
@@ -74,6 +83,12 @@ export function MyGeneralTasksPage() {
                 title: 'Completed',
                 tone: 'text-emerald-700',
                 tasks: tasks.filter((task) => task.status === 'completed'),
+            },
+            {
+                key: 'rejected',
+                title: 'Rejected',
+                tone: 'text-slate-500',
+                tasks: tasks.filter((task) => task.status === 'rejected'),
             },
         ].filter((group) => group.tasks.length > 0);
     }, [data]);
@@ -142,6 +157,11 @@ export function MyGeneralTasksPage() {
                         delay={60}
                     />
                     <StatCard
+                        label="Rejected"
+                        value={summary.rejected}
+                        delay={90}
+                    />
+                    <StatCard
                         label="Missed"
                         value={summary.missed}
                         delay={120}
@@ -208,6 +228,11 @@ export function MyGeneralTasksPage() {
                                                         {task.priority}
                                                     </Badge>
                                                 ) : null}
+                                                {task.status === 'rejected' ? (
+                                                    <Badge tone="danger">
+                                                        Rejected
+                                                    </Badge>
+                                                ) : null}
                                                 {task.is_overdue ? (
                                                     <Badge tone="danger">
                                                         Overdue
@@ -217,6 +242,12 @@ export function MyGeneralTasksPage() {
                                             {task.description ? (
                                                 <p className="text-xs text-slate-500">
                                                     {task.description}
+                                                </p>
+                                            ) : null}
+                                            {task.reject_reason ? (
+                                                <p className="text-xs text-red-600">
+                                                    Your reason:{' '}
+                                                    {task.reject_reason}
                                                 </p>
                                             ) : null}
                                             <p className="text-xs text-slate-500">
@@ -245,16 +276,29 @@ export function MyGeneralTasksPage() {
                                                 <RotateCcw className="size-4" />{' '}
                                                 Reopen
                                             </Button>
-                                        ) : (
-                                            <Button
-                                                size="sm"
-                                                onClick={() =>
-                                                    setCompleting(task)
-                                                }
-                                            >
-                                                <CheckCircle2 className="size-4" />{' '}
-                                                Mark done
-                                            </Button>
+                                        ) : task.status ===
+                                          'rejected' ? null : (
+                                            <div className="flex gap-2">
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setRejectingTask(task)
+                                                    }
+                                                >
+                                                    <XCircle className="size-4" />{' '}
+                                                    Reject
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    onClick={() =>
+                                                        setCompleting(task)
+                                                    }
+                                                >
+                                                    <CheckCircle2 className="size-4" />{' '}
+                                                    Mark done
+                                                </Button>
+                                            </div>
                                         )}
                                     </Card>
                                 </li>
@@ -277,6 +321,21 @@ export function MyGeneralTasksPage() {
                             time_entry: timeEntry,
                         }).unwrap(),
                         () => setCompleting(null),
+                    )
+                }
+            />
+            <RejectTaskDialog
+                taskTitle={rejectingTask?.title ?? null}
+                loading={rejecting}
+                onClose={() => setRejectingTask(null)}
+                onSubmit={(reason) =>
+                    rejectingTask &&
+                    run(
+                        rejectTask({
+                            taskId: rejectingTask.id,
+                            reason,
+                        }).unwrap(),
+                        () => setRejectingTask(null),
                     )
                 }
             />

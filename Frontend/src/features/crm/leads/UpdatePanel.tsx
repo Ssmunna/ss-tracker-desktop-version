@@ -26,7 +26,7 @@ interface ProductRow {
 
 /**
  * The lead update button. It changes only: Problem Statement, Lead Status, Call/Visit Status,
- * Follow-up date, Notes, Call Duration and Sales Value. The lead's info cannot be edited.
+ * Follow-up date, Notes, Call Duration, Sales Value and the owner / manager contact. The rest of the lead's info cannot be edited.
  */
 export function UpdatePanel({
     lead,
@@ -43,6 +43,9 @@ export function UpdatePanel({
             ? String(lead.problem_statement.id)
             : '',
         followup: toLocalInput(lead.next_followup_at),
+        ownerName: lead.owner_name ?? '',
+        managerName: lead.manager_name ?? '',
+        managerNumber: lead.manager_number ?? '',
     };
     const [contact, setContact] = useState<Contact>('none');
     const [contactStatus, setContactStatus] = useState('');
@@ -50,6 +53,9 @@ export function UpdatePanel({
     const [statusId, setStatusId] = useState(initial.statusId);
     const [problemId, setProblemId] = useState(initial.problemId);
     const [followup, setFollowup] = useState(initial.followup);
+    const [ownerName, setOwnerName] = useState(initial.ownerName);
+    const [managerName, setManagerName] = useState(initial.managerName);
+    const [managerNumber, setManagerNumber] = useState(initial.managerNumber);
     const [note, setNote] = useState('');
     const [salesValue, setSalesValue] = useState('');
     const [products, setProducts] = useState<ProductRow[]>([]);
@@ -88,6 +94,9 @@ export function UpdatePanel({
         setStatusId(initial.statusId);
         setProblemId(initial.problemId);
         setFollowup(initial.followup);
+        setOwnerName(initial.ownerName);
+        setManagerName(initial.managerName);
+        setManagerNumber(initial.managerNumber);
         setNote('');
         setSalesValue('');
         setProducts([]);
@@ -127,6 +136,18 @@ export function UpdatePanel({
 
         if (followup !== initial.followup) {
             body.next_followup_at = followup ? toApiDateTime(followup) : null;
+        }
+
+        if (ownerName.trim() !== initial.ownerName) {
+            body.owner_name = ownerName.trim() || null;
+        }
+
+        if (managerName.trim() !== initial.managerName) {
+            body.manager_name = managerName.trim() || null;
+        }
+
+        if (managerNumber.trim() !== initial.managerNumber) {
+            body.manager_number = managerNumber.trim() || null;
         }
 
         if (note.trim()) {
@@ -234,8 +255,12 @@ export function UpdatePanel({
                 ) : null}
                 {contact === 'call' ? (
                     <Field
-                        label="Call duration"
-                        required={!!picked?.is_connected}
+                        label={
+                            picked?.is_demo
+                                ? 'Meeting duration'
+                                : 'Call duration'
+                        }
+                        required={!!picked?.is_connected && !picked.is_demo}
                         hint="Minutes:seconds, like 3:05"
                         error={errors.call_duration}
                     >
@@ -386,6 +411,30 @@ export function UpdatePanel({
                     </Button>
                 </div>
             ) : null}
+
+            <div className="grid gap-4 sm:grid-cols-3">
+                <Field label="Owner name" error={errors.owner_name}>
+                    <Input
+                        value={ownerName}
+                        onChange={(event) => setOwnerName(event.target.value)}
+                    />
+                </Field>
+                <Field label="Manager name" error={errors.manager_name}>
+                    <Input
+                        value={managerName}
+                        onChange={(event) => setManagerName(event.target.value)}
+                    />
+                </Field>
+                <Field label="Manager number" error={errors.manager_number}>
+                    <Input
+                        inputMode="tel"
+                        value={managerNumber}
+                        onChange={(event) =>
+                            setManagerNumber(event.target.value)
+                        }
+                    />
+                </Field>
+            </div>
 
             <Field label="Notes" error={errors.note}>
                 <Textarea

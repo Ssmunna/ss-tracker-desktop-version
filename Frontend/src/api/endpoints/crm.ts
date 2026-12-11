@@ -36,6 +36,7 @@ import type {
     CrmLookupInput,
     CrmLookupRow,
     CrmLookupSlug,
+    CrmWeekend,
     CrmMembersData,
     CrmPermissionGroup,
     CrmRole,
@@ -52,6 +53,22 @@ export const crmApi = baseApi.injectEndpoints({
             providesTags: ['CrmBootstrap'],
         }),
 
+        getCrmWeekend: build.query<CrmWeekend, void>({
+            query: () => '/crm/settings/weekend',
+            providesTags: ['CrmWeekend'],
+        }),
+        saveCrmWeekend: build.mutation<
+            Message & CrmWeekend,
+            { weekly_holidays: number[] | null }
+        >({
+            query: (body) => ({
+                url: '/crm/settings/weekend',
+                method: 'PUT',
+                body,
+            }),
+            // Targets and the reports skip the days off, so everything that shows them refreshes.
+            invalidatesTags: ['CrmWeekend', 'CrmKpi'],
+        }),
         getCrmLookup: build.query<{ items: CrmLookupRow[] }, CrmLookupSlug>({
             query: (slug) => `/crm/settings/${slug}`,
             providesTags: (_result, _error, slug) => [
@@ -158,6 +175,28 @@ export const crmApi = baseApi.injectEndpoints({
                 body,
             }),
             invalidatesTags: ['CrmLead', 'CrmMember'],
+        }),
+        transferCrmLead: build.mutation<
+            Message,
+            { id: number; assigned_to: number }
+        >({
+            query: ({ id, ...body }) => ({
+                url: `/crm/leads/${id}/transfer`,
+                method: 'POST',
+                body,
+            }),
+            invalidatesTags: ['CrmLead', 'CrmMember', 'CrmReminder'],
+        }),
+        setCrmSecondaryOwner: build.mutation<
+            Message,
+            { id: number; user_id: number | null }
+        >({
+            query: ({ id, ...body }) => ({
+                url: `/crm/leads/${id}/secondary-owner`,
+                method: 'PUT',
+                body,
+            }),
+            invalidatesTags: ['CrmLead'],
         }),
         deleteCrmLead: build.mutation<Message, number>({
             query: (id) => ({ url: `/crm/leads/${id}`, method: 'DELETE' }),
@@ -503,7 +542,11 @@ export const {
     useLazyCheckCrmPhoneQuery,
     useAddCrmLeadMutation,
     useUpdateCrmLeadMutation,
+    useGetCrmWeekendQuery,
+    useSaveCrmWeekendMutation,
     useAssignCrmLeadsMutation,
+    useTransferCrmLeadMutation,
+    useSetCrmSecondaryOwnerMutation,
     useDeleteCrmLeadMutation,
     usePreviewCrmImportMutation,
     useConfirmCrmImportMutation,
